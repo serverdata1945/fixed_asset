@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modifikasi Koordinat Penempatan Aset</title>
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f6f9; margin: 0; padding: 20px; }
+        .container { max-width: 650px; margin: 0 auto; background: white; padding: 25px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        h2 { margin-top: 0; color: #2c3e50; border-bottom: 2px solid #ecf0f1; padding-bottom: 10px; }
+        
+        #detail-map { width: 100%; height: 350px; border-radius: 6px; border: 1px solid #cbd5e1; margin-bottom: 20px; }
+        
+        .form-group { margin-bottom: 15px; }
+        label { display: block; font-weight: bold; color: #4a5568; margin-bottom: 5px; font-size: 14px; }
+        input[type="text"] { width: 100%; padding: 10px; box-sizing: border-box; border: 1px solid #cbd5e1; border-radius: 4px; background: #f8fafc; font-size: 14px; }
+        
+        .flex-row { display: flex; gap: 15px; }
+        .flex-child { flex: 1; }
+        
+        .btn-group { margin-top: 25px; display: flex; gap: 10px; }
+        .btn-save { flex: 2; padding: 12px; background: #e67e22; color: white; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; font-size: 14px; }
+        .btn-save:hover { background: #d35400; }
+        .btn-back { flex: 1; padding: 12px; background: #95a5a6; color: white; text-align: center; text-decoration: none; border-radius: 4px; font-weight: bold; font-size: 14px; box-sizing: border-box; }
+        .btn-back:hover { background: #7f8c8d; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>📍 Lokasi & Detail Koordinat Aset</h2>
+    
+    <!-- Peta Detail Tunggal -->
+    <div id="detail-map"></div>
+
+    <div class="form-group">
+        <label>Nama Item Aset</label>
+        <input type="text" id="nama_aset" readonly style="background-color: #e2e8f0; color: #64748b;">
+    </div>
+
+    <div class="flex-row">
+        <div class="form-group flex-child">
+            <label>Latitude (Geser marker untuk ubah)</label>
+            <input type="text" id="latitude" readonly>
+        </div>
+        <div class="form-group flex-child">
+            <label>Longitude (Geser marker untuk ubah)</label>
+            <input type="text" id="longitude" readonly>
+        </div>
+    </div>
+
+    <div class="btn-group">
+        <a href="index.html" class="btn-back">⬅ Kembali</a>
+        <button onclick="simpanKeAsetJs()" class="btn-save">💾 Simpan Koordinat Baru</button>
+    </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="aset.js"></script>
+
+<script>
+    // 1. Tangkap index parameter dari URL (?index=0)
+    var urlParams = new URLSearchParams(window.location.search);
+    var indexAset = urlParams.get('index');
+    var aset = dataAset[indexAset];
+
+    // 2. Lempar nilai data ke form input HTML
+    document.getElementById('nama_aset').value = aset.nama_aset;
+    document.getElementById('latitude').value = aset.latitude.toFixed(6);
+    document.getElementById('longitude').value = aset.longitude.toFixed(6);
+
+    // 3. SOLUSI MENGUNCI: Set peta langsung terpusat ke koordinat aset ini (Zoom level 16 dekat)
+    var mapDetail = L.map('detail-map').setView([aset.latitude, aset.longitude], 16);
+    
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '© OpenStreetMap contributors'
+    }).addTo(mapDetail);
+
+    // 4. Pasang marker yang bisa digeser (draggable: true) tepat di titik aset
+    var markerAset = L.marker([aset.latitude, aset.longitude], { draggable: true }).addTo(mapDetail);
+    markerAset.bindPopup("<b>" + aset.nama_aset + "</b><br>Tarik/geser pin ini untuk memindahkan lokasi.").openPopup();
+
+    // 5. Tangkap koordinat baru sewaktu marker selesai digeser petugas
+    markerAset.on('dragend', function(e) {
+        var posisiTerbaru = markerAset.getLatLng();
+        document.getElementById('latitude').value = posisiTerbaru.lat.toFixed(6);
+        document.getElementById('longitude').value = posisiTerbaru.lng.toFixed(6);
+        markerAset.bindPopup("<b>Lokasi Baru Siap Disimpan!</b>").openPopup();
+    });
+
+    // 6. Penanganan Simpan Data Statis
+    function simpanKeAsetJs() {
+        var latFinal = document.getElementById('latitude').value;
+        var lngFinal = document.getElementById('longitude').value;
+        
+        alert("BERHASIL!\nKoordinat baru terdeteksi di:\n\nLatitude: " + latFinal + "\nLongitude: " + lngFinal + "\n\n⚠️ Catatan GitHub Pages (Statis):\nSilakan buka file 'aset.js' di komputermu, ganti koordinat objek indeks ke-" + indexAset + " dengan angka di atas, lalu lakukan 'git push' agar permanen.");
+        
+        window.location.href = "index.html";
+    }
+
+    // Perbaikan bug rendering peta akibat styling kontainer css
+    setTimeout(function(){ 
+        mapDetail.invalidateSize(); 
+    }, 300);
+</script>
+</body>
+</html>
